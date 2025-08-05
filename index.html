@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>404 Not Found</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: "Times New Roman", Times, serif;
+      background-color: white;
+      color: black;
+      margin: 0;
+      padding: 2rem;
+    }
+    #container {
+      max-width: 800px;
+      margin: auto;
+      text-align: center;
+    }
+    h1, p, hr, address {
+      transition: opacity 0.5s;
+    }
+    #gameBoard, #codeSection, #downloadBtn {
+      display: none;
+      margin-top: 1rem;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      gap: 5px;
+      justify-content: center;
+      margin: 1rem 0;
+    }
+    .cell {
+      width: 100px;
+      height: 100px;
+      font-size: 2rem;
+      cursor: pointer;
+      background: #eee;
+      border: 1px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    input {
+      padding: 0.4rem;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      margin-right: 0.5rem;
+    }
+    button {
+      padding: 0.4rem 0.8rem;
+      font-size: 1rem;
+      cursor: pointer;
+      background: black;
+      color: white;
+      border: none;
+    }
+    a.download-link {
+      display: inline-block;
+      padding: 0.6rem 1rem;
+      background: black;
+      color: white;
+      text-decoration: none;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <h1>Not Found</h1>
+    <p>The requested URL was not found on this server.</p>
+    <hr>
+    <address>Apache/2.4.41 (Ubuntu) Server at example.com Port 80</address>
+
+    <div id="gameBoard">
+      <h2>Beat the Robot in Tic Tac Toe</h2>
+      <div class="board" id="board"></div>
+      <p id="gameStatus"></p>
+    </div>
+
+    <div id="codeSection">
+      <input type="password" id="secretCode" placeholder="Enter secret code" />
+      <button onclick="checkCode()">Submit</button>
+    </div>
+
+    <div id="downloadBtn">
+      <a href="zip.zip" download class="download-link">Secret file unlocked</a>
+    </div>
+  </div>
+
+<script>
+  const boardElement = document.getElementById("board");
+  const statusText = document.getElementById("gameStatus");
+  let board = Array(9).fill("");
+  let playerTurn = true;
+  let gameOver = false;
+  const winCombos = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+  ];
+
+  document
+    .getElementById("container")
+    .addEventListener(
+      "click",
+      () => {
+        document
+          .querySelectorAll("h1, p, hr, address")
+          .forEach((el) => (el.style.display = "none"));
+        document.getElementById("gameBoard").style.display = "block";
+        renderBoard();
+      },
+      { once: true }
+    );
+
+  function renderBoard() {
+    boardElement.innerHTML = "";
+    board.forEach((val, idx) => {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.textContent = val;
+      cell.addEventListener("click", () => playerMove(idx));
+      boardElement.appendChild(cell);
+    });
+  }
+
+  function playerMove(index) {
+    if (board[index] === "" && playerTurn && !gameOver) {
+      board[index] = "X";
+      playerTurn = false;
+      renderBoard();
+      if (checkGameEnd("X")) return;
+      setTimeout(() => {
+        const move = easyMove();
+        board[move] = "O";
+        renderBoard();
+        playerTurn = true;
+        checkGameEnd("O");
+      }, 500);
+    }
+  }
+
+  // Easy move: 70% random, 30% smart
+  function easyMove() {
+    if (Math.random() < 0.7) {
+      // random move
+      const emptySpots = board
+        .map((val, idx) => (val === "" ? idx : null))
+        .filter((v) => v !== null);
+      return emptySpots[Math.floor(Math.random() * emptySpots.length)];
+    } else {
+      // smart move (minimax)
+      let bestScore = -Infinity;
+      let move;
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+          board[i] = "O";
+          let score = minimax([...board], 0, false);
+          board[i] = "";
+          if (score > bestScore) {
+            bestScore = score;
+            move = i;
+          }
+        }
+      }
+      return move;
+    }
+  }
+
+  function checkGameEnd(player) {
+    const won = checkWinner(board, player);
+    const draw = board.every((cell) => cell !== "");
+
+    if (won) {
+      gameOver = true;
+      if (player === "X") {
+        statusText.textContent = "You won! Secret unlocked.";
+        document.getElementById("codeSection").style.display = "block";
+      } else {
+        statusText.textContent = "Robot wins! Restarting...";
+        restartGame();
+      }
+      return true;
+    }
+
+    if (draw) {
+      gameOver = true;
+      statusText.textContent = "It's a draw! Restarting...";
+      restartGame();
+      return true;
+    }
+
+    return false;
+  }
+
+  function restartGame() {
+    setTimeout(() => {
+      board = Array(9).fill("");
+      gameOver = false;
+      playerTurn = true;
+      statusText.textContent = "";
+      renderBoard();
+    }, 500);
+  }
+
+  function checkCode() {
+    const code = document.getElementById("secretCode").value;
+    const secret = "ax09frt";
+    if (code === secret) {
+      document.getElementById("downloadBtn").style.display = "block";
+    } else {
+      alert("Incorrect code!");
+    }
+  }
+
+  function minimax(newBoard, depth, isMaximizing) {
+    if (checkWinner(newBoard, "O")) return 10 - depth;
+    if (checkWinner(newBoard, "X")) return depth - 10;
+    if (newBoard.every((cell) => cell !== "")) return 0;
+
+    if (isMaximizing) {
+      let best = -Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (newBoard[i] === "") {
+          newBoard[i] = "O";
+          best = Math.max(best, minimax([...newBoard], depth + 1, false));
+          newBoard[i] = "";
+        }
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (newBoard[i] === "") {
+          newBoard[i] = "X";
+          best = Math.min(best, minimax([...newBoard], depth + 1, true));
+          newBoard[i] = "";
+        }
+      }
+      return best;
+    }
+  }
+
+  function checkWinner(b, player) {
+    return winCombos.some((combo) => combo.every((i) => b[i] === player));
+  }
+
+  // Disable right-click and dev tools
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "F12" ||
+      (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J")) ||
+      (e.ctrlKey && e.key === "u")
+    ) {
+      e.preventDefault();
+    }
+  });
+</script>
+
+</body>
+</html>
